@@ -195,6 +195,26 @@ def test_under2_gold_csv_row(row_param):
     assert sds == pytest.approx(float(requested_z), abs=ACCURACY)
 
 
+@pytest.mark.parametrize(
+    ("age_days", "expected_sds"),
+    [(1826, -1.980697), (1827, -1.983565), (1828, -1.986888)],
+)
+def test_who_girls_height_at_day_1827_and_neighbours(age_days, expected_sds):
+    # SDS for 100 cm calculated from the WHO girls' expanded length/height-for-age
+    # table: https://www.who.int/tools/child-growth-standards/standards/length-height-for-age
+    birth_date = datetime(2020, 1, 1)
+    measurement = Measurement(
+        birth_date=birth_date,
+        observation_date=birth_date + timedelta(days=age_days),
+        measurement_method=HEIGHT,
+        observation_value=100.0,
+        sex="female",
+        reference="who",
+    )
+    sds = measurement.measurement["measurement_calculated_values"]["chronological_sds"]
+    assert sds == pytest.approx(expected_sds, abs=1e-6)
+
+
 def _make_who_measurement_at_age_years(
     measurement_method: str,
     age_years: float,
