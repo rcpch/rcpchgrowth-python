@@ -1,7 +1,6 @@
 # core imports
 from datetime import date, timedelta
 import random
-import math
 
 # rcpchgrowth imports
 from rcpchgrowth.global_functions import measurement_from_sds
@@ -116,17 +115,17 @@ def generate_fictional_child_data(
           f"{measurement_interval_type}); no measurements would be generated."
       )
 
-  cycle_number = math.floor(span_in_years/annualized_interval) # number of iterations
-
-  drift_amount = 0.0
-  if drift:
-    drift_amount = drift_range / cycle_number
+  first_age = cycle_age
 
   measurements_array=[]
 
   while cycle_age < end_age:
 
     rawMeasurement = None
+
+    if drift:
+      # the SDS changes evenly with age, by drift_range over the whole age range
+      cycle_sds = start_sds + drift_range * (cycle_age - first_age) / (end_age - first_age)
 
     try:
       rawMeasurement = measurement_from_sds(
@@ -159,13 +158,6 @@ def generate_fictional_child_data(
       ).measurement
 
       measurements_array.append(measurement)
-
-    # create drift
-    if drift:
-      cycle_sds += drift_amount
-      # round the result
-      cycle_sds=round(cycle_sds,3)
-
 
     # increment age
     cycle_age += annualized_interval

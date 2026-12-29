@@ -287,3 +287,43 @@ def test_non_positive_measurement_interval_number_raises():
             measurement_interval_type="months",
             measurement_interval_number=0,
         )
+
+
+# ---------------------------------------------------------------------------
+# Drift
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "interval_type, interval_number, drift_range, gestation_weeks",
+    [
+        ("days", 1, -1.0, 40),
+        ("days", 1, 0.5, 40),
+        ("days", 20, -1.0, 40),
+        ("weeks", 1, 1.0, 40),
+        ("days", 7, -1.0, 26),
+    ],
+)
+def test_drift_ends_at_drift_range(
+    interval_type, interval_number, drift_range, gestation_weeks
+):
+    """
+    `drift_range` is the SDS of the final plot relative to the starting SDS,
+    whatever the measurement interval.
+    """
+    measurements = generate_fictional_child_data(
+        measurement_method="height",
+        sex="male",
+        gestation_weeks=gestation_weeks,
+        start_chronological_age=1,
+        end_age=3,
+        start_sds=0.5,
+        drift=True,
+        drift_range=drift_range,
+        measurement_interval_type=interval_type,
+        measurement_interval_number=interval_number,
+    )
+
+    sds = [m["measurement_calculated_values"]["corrected_sds"] for m in measurements]
+    assert sds[0] == pytest.approx(0.5, abs=0.05)
+    assert sds[len(sds) // 2] == pytest.approx(0.5 + drift_range / 2, abs=0.05)
+    assert sds[-1] == pytest.approx(0.5 + drift_range, abs=0.05)
