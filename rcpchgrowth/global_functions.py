@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+from numbers import Real
 import scipy.stats as stats
 from scipy.interpolate import interp1d
 from .uk_who import uk_who_lms_array_for_measurement_and_sex
@@ -144,6 +145,8 @@ def sds_for_measurement(
     observation_value: float,
     sex: str,
 ) -> float:
+
+    _validate_observation_value(observation_value)
 
     try:
         lms_value_array_for_measurement = lms_value_array_for_measurement_for_reference(
@@ -418,6 +421,21 @@ def centile(z_score: float):
 Private Functions
 These are essential to the public functions but are not needed outside this file
 """
+
+
+def _validate_observation_value(observation_value: float) -> None:
+    """
+    Raises a ValueError unless the measurement is a finite number above zero.
+    The LMS formula either fails or returns a meaningless SDS for anything else.
+    """
+    if isinstance(observation_value, bool) or not isinstance(observation_value, Real):
+        raise ValueError(
+            f"The measurement must be a number, got {type(observation_value).__name__}."
+        )
+    if not math.isfinite(observation_value) or observation_value <= 0:
+        raise ValueError(
+            f"The measurement must be a finite number above zero, got {observation_value}."
+        )
 
 
 def create_data_point(age: float, measurement: float, label_value: str):
